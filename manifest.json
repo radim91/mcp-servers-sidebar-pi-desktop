@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "local.mcp-servers",
+  "name": "MCP Servers",
+  "version": "0.1.0",
+  "description": "Shows the MCP servers installed on this machine in the right work panel, each with a toggle to enable or disable it. Discovers server definitions from the well-known config files (PI-Desktop, Cursor, Claude Desktop, Codex, Gemini, VS Code, and the generic ~/.mcp.json), and can write the toggle state back to the source config.",
+  "i18n": {
+    "en": {
+      "name": "MCP Servers",
+      "description": "Shows the MCP servers installed on this machine in the right work panel, each with a toggle to enable or disable it. Discovers server definitions from the well-known config files (PI-Desktop, Cursor, Claude Desktop, Codex, Gemini, VS Code, and the generic ~/.mcp.json), and can write the toggle state back to the source config."
+    },
+    "zh-CN": {
+      "name": "MCP 服务器",
+      "description": "在右侧工作面板中列出本机已安装的 MCP 服务器，每个都带一个启用/禁用开关。从常见配置文件（PI-Desktop、Cursor、Claude Desktop、Codex、Gemini、VS Code 与通用的 ~/.mcp.json）发现服务器定义，并可将开关状态写回源配置文件。"
+    }
+  },
+  "author": "radim",
+  "categories": ["productivity", "developer-tools"],
+  "main": "main.js",
+  "contributes": {
+    "views": [
+      {
+        "id": "mcp-servers",
+        "title": {
+          "en": "MCP Servers",
+          "zh-CN": "MCP 服务器"
+        },
+        "icon": "server",
+        "entry": "views/index.html",
+        "order": 50
+      }
+    ],
+    "settings": [
+      {
+        "key": "writeBackToSource",
+        "title": "Write toggle state back to the source config file",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  "permissions": ["ui.view"],
+  "engines": {
+    "piDesktop": ">=0.8.0"
+  },
+  "activationEvents": ["onStartup"],
+  "license": "MIT"
+}

@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="pi-plugin-chrome" content="v2" />
+    <title>MCP Servers</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        padding-top: var(--pi-plugin-titlebar-height, 0px);
+        overflow: hidden;
+        background: var(--bg, #181818);
+        color: var(--fg, #fff);
+        font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      :root[data-base="light"] {
+        color-scheme: light;
+      }
+
+      /* ── header ────────────────────────────────────────────────────────── */
+      .header {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border, #ffffff14);
+        background: var(--surface, var(--bg));
+      }
+      .header .title {
+        font-weight: 600;
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+      }
+      .header .count {
+        color: var(--muted, #888);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .header .count b {
+        color: var(--secondary, #ccc);
+        font-weight: 600;
+      }
+      .header .spacer {
+        flex: 1 1 auto;
+        min-width: 4px;
+      }
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        border: 1px solid var(--border, #ffffff14);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--secondary, #ccc);
+        cursor: pointer;
+        padding: 0;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .icon-btn:hover:not(:disabled) {
+        background: var(--surface-hover, #ffffff10);
+        color: var(--fg, #fff);
+      }
+      .icon-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .icon-btn svg {
+        width: 14px;
+        height: 14px;
+        display: block;
+      }
+      .icon-btn.spinning svg {
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── write-back control ────────────────────────────────────────────── */
+      .settings-row {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--border, #ffffff14);
+        background: var(--bg, #181818);
+        color: var(--muted, #888);
+        font-size: 11px;
+      }
+      .settings-row label {
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .settings-row input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        accent-color: var(--accent, #fff);
+        cursor: pointer;
+      }
+
+      /* ── scroll region ─────────────────────────────────────────────────── */
+      .scroll {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+        padding: 4px 8px 16px;
+      }
+
+      /* ── source group ──────────────────────────────────────────────────── */
+      .source {
+        padding: 10px 4px 4px;
+      }
+      .source:first-child {
+        padding-top: 8px;
+      }
+      .source-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 0 6px 6px;
+      }
+      .source-label {
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--secondary, #ccc);
+      }
+      .source-file {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--faint, #666);
+        font-family: var(--mono, ui-monospace, monospace);
+        font-size: 10px;
+        direction: rtl;
+        text-align: left;
+      }
+      .source-count {
+        flex: 0 0 auto;
+        color: var(--faint, #666);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ── server row ────────────────────────────────────────────────────── */
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        border-radius: 6px;
+        padding: 5px 6px;
+        background: transparent;
+        color: var(--fg, #fff);
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        transition: background 0.15s ease;
+      }
+      .row:hover {
+        background: var(--surface-hover, #ffffff10);
+      }
+      .row[data-disabled="true"] {
+        color: var(--muted, #888);
+      }
+      .row .dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--git-added, #3fb950);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--git-added, #3fb950) 18%, transparent);
+        transition: background 0.15s ease, box-shadow 0.15s ease;
+      }
+      .row[data-disabled="true"] .dot {
+        background: var(--faint, #666);
+        box-shadow: none;
+      }
+      .row .name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .row[data-disabled="true"] .name {
+        text-decoration: line-through;
+        text-decoration-color: var(--faint, #666);
+      }
+      .row .transport {
+        flex: 0 0 auto;
+        color: var(--faint, #666);
+        font-family: var(--mono, ui-monospace, monospace);
+        font-size: 9.5px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: color-mix(in oklab, var(--fg, #fff) 8%, transparent);
+      }
+
+      /* ── toggle switch ─────────────────────────────────────────────────── */
+      .switch {
+        position: relative;
+        flex: 0 0 auto;
+        width: 30px;
+        height: 18px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong, #ffffff24);
+        background: color-mix(in oklab, var(--fg, #fff) 12%, transparent);
+        cursor: pointer;
+        padding: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .switch .knob {
+        position: absolute;
+        top: 1px;
+        left: 1px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--fg, #fff);
+        transition: transform 0.15s ease;
+      }
+      .switch[aria-checked="true"] {
+        background: var(--accent, #fff);
+        border-color: var(--accent, #fff);
+      }
+      .switch[aria-checked="true"] .knob {
+        background: var(--bg, #181818);
+        transform: translateX(12px);
+      }
+      .switch:focus-visible {
+        outline: 2px solid color-mix(in oklab, var(--accent, #fff) 60%, transparent);
+        outline-offset: 2px;
+      }
+
+      /* ── empty / error states ──────────────────────────────────────────── */
+      .empty,
+      .error {
+        padding: 32px 20px;
+        text-align: center;
+        color: var(--muted, #888);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+      .empty .big {
+        font-size: 22px;
+        opacity: 0.5;
+        margin-bottom: 8px;
+      }
+      .error {
+        color: var(--danger, #ff6764);
+        font-family: var(--mono, ui-monospace, monospace);
+        font-size: 11.5px;
+        overflow-wrap: anywhere;
+      }
+      .error .hint {
+        color: var(--muted, #888);
+        font-family: inherit;
+        margin-top: 8px;
+      }
+
+      /* ── toast ─────────────────────────────────────────────────────────── */
+      .toast {
+        position: absolute;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%) translateY(8px);
+        padding: 7px 12px;
+        border: 1px solid var(--border-strong, #ffffff24);
+        border-radius: 8px;
+        background: var(--surface-raised, #1f1f1f);
+        color: var(--fg, #fff);
+        font-size: 11px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        z-index: 10;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .toast.warn {
+        border-color: color-mix(in oklab, var(--danger, #ff6764) 50%, transparent);
+        color: var(--danger, #ff6764);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <span class="title">MCP Servers</span>
+      <span class="count" id="count"></span>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="refresh" title="Refresh" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="settings-row">
+      <label>
+        <input type="checkbox" id="writeback" />
+        <span>Write toggle state back to source config</span>
+      </label>
+    </div>
+
+    <div class="scroll" id="scroll">
+      <div class="empty" id="empty" hidden>
+        <div class="big">⌁</div>
+        No MCP servers found.<br />
+        Add servers to <code>~/.pi/agent/mcp.json</code> or another config to see them here.
+      </div>
+      <div class="error" id="error" hidden></div>
+      <div id="list"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var $list = document.getElementById("list");
+        var $empty = document.getElementById("empty");
+        var $error = document.getElementById("error");
+        var $count = document.getElementById("count");
+        var $refresh = document.getElementById("refresh");
+        var $writeback = document.getElementById("writeback");
+        var $toast = document.getElementById("toast");
+
+        var busy = false;
+        var toastTimer = null;
+
+        function bridge() {
+          return window.pluginBridge || null;
+        }
+
+        function toast(message, warn) {
+          if (!message) return;
+          $toast.textContent = message;
+          $toast.classList.toggle("warn", !!warn);
+          $toast.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            $toast.classList.remove("show");
+          }, 2600);
+        }
+
+        function escapeHtml(value) {
+          return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function displayCommand(server) {
+          if (server.url) return server.url;
+          if (server.command) {
+            var args = Array.isArray(server.args) ? server.args : [];
+            return [server.command].concat(args).join(" ");
+          }
+          return "";
+        }
+
+        function renderServer(server) {
+          var el = document.createElement("div");
+          el.className = "row";
+          el.dataset.key = server.key;
+          el.dataset.disabled = server.enabled ? "false" : "true";
+          el.title = displayCommand(server) || server.name;
+
+          var dot = document.createElement("span");
+          dot.className = "dot";
+
+          var name = document.createElement("span");
+          name.className = "name";
+          name.textContent = server.name;
+
+          var transport = document.createElement("span");
+          transport.className = "transport";
+          transport.textContent = server.transport || "";
+
+          var sw = document.createElement("button");
+          sw.className = "switch";
+          sw.setAttribute("role", "switch");
+          sw.setAttribute("aria-checked", server.enabled ? "true" : "false");
+          sw.setAttribute("aria-label", "Enable " + server.name);
+          sw.title = server.enabled ? "Disable" : "Enable";
+          var knob = document.createElement("span");
+          knob.className = "knob";
+          sw.appendChild(knob);
+
+          sw.addEventListener("click", function (event) {
+            event.stopPropagation();
+            toggleServer(server.key, sw);
+          });
+
+          el.appendChild(dot);
+          el.appendChild(name);
+          el.appendChild(transport);
+          el.appendChild(sw);
+          return el;
+        }
+
+        function renderSource(source) {
+          var wrap = document.createElement("div");
+          wrap.className = "source";
+
+          var head = document.createElement("div");
+          head.className = "source-head";
+
+          var label = document.createElement("span");
+          label.className = "source-label";
+          label.textContent = source.sourceLabel || source.sourceId;
+
+          var file = document.createElement("span");
+          file.className = "source-file";
+          file.textContent = source.file || "";
+          file.title = source.file || "";
+
+          var count = document.createElement("span");
+          count.className = "source-count";
+          count.textContent = source.enabledCount + "/" + source.count + " on";
+
+          head.appendChild(label);
+          head.appendChild(file);
+          head.appendChild(count);
+          wrap.appendChild(head);
+
+          var servers = source.servers || [];
+          for (var i = 0; i < servers.length; i += 1) {
+            wrap.appendChild(renderServer(servers[i]));
+          }
+          return wrap;
+        }
+
+        function render(data) {
+          $list.innerHTML = "";
+          var sources = data.sources || [];
+          $empty.hidden = sources.length !== 0;
+
+          if (sources.length === 0) {
+            $count.textContent = "";
+            return;
+          }
+
+          for (var i = 0; i < sources.length; i += 1) {
+            $list.appendChild(renderSource(sources[i]));
+          }
+
+          $count.innerHTML =
+            "<b>" + data.enabledTotal + "</b>/" + data.total + " enabled";
+        }
+
+        function showError(message) {
+          $list.innerHTML = "";
+          $empty.hidden = true;
+          $error.hidden = false;
+          $error.innerHTML =
+            escapeHtml(message || "Failed to load MCP servers.") +
+            "<div class='hint'>Check that the plugin is loaded and try Refresh.</div>";
+        }
+
+        function clearError() {
+          $error.hidden = true;
+          $error.innerHTML = "";
+        }
+
+        function load() {
+          if (busy) return;
+          busy = true;
+          $refresh.classList.add("spinning");
+          $refresh.disabled = true;
+          clearError();
+
+          var b = bridge();
+          if (!b) {
+            busy = false;
+            $refresh.classList.remove("spinning");
+            $refresh.disabled = false;
+            showError("pluginBridge is not available in this view.");
+            return;
+          }
+
+          b
+            .invoke("mcp.list", {})
+            .then(function (result) {
+              busy = false;
+              $refresh.classList.remove("spinning");
+              $refresh.disabled = false;
+              if (result && result.ok === false) {
+                showError(result.message || result.code || "Unknown error");
+                return;
+              }
+              render(result || { sources: [], total: 0, enabledTotal: 0 });
+              if (typeof result.writeBackToSource === "boolean") {
+                $writeback.checked = result.writeBackToSource;
+              }
+            })
+            .catch(function (err) {
+              busy = false;
+              $refresh.classList.remove("spinning");
+              $refresh.disabled = false;
+              showError((err && err.message) || String(err));
+            });
+        }
+
+        function toggleServer(key, switchEl) {
+          if (busy) return;
+          busy = true;
+          if (switchEl) switchEl.disabled = true;
+
+          var b = bridge();
+          var done = function () {
+            busy = false;
+            if (switchEl) switchEl.disabled = false;
+          };
+
+          if (!b) {
+            done();
+            toast("pluginBridge unavailable", true);
+            return;
+          }
+
+          b
+            .invoke("mcp.toggle", { key: key })
+            .then(function (result) {
+              done();
+              if (result && result.ok === false) {
+                toast(result.message || "Toggle failed", true);
+                return;
+              }
+              if (result && result.sourceError) {
+                toast(
+                  "Saved, but source write failed: " +
+                    (result.sourceError.message || result.sourceError.code),
+                  true
+                );
+              }
+              // Reflect the new state locally, then re-list to stay in sync.
+              if (switchEl) {
+                switchEl.setAttribute(
+                  "aria-checked",
+                  result.enabled ? "true" : "false"
+                );
+                var row = switchEl.closest(".row");
+                if (row) row.dataset.disabled = result.enabled ? "false" : "true";
+              }
+              load();
+            })
+            .catch(function (err) {
+              done();
+              toast((err && err.message) || "Toggle failed", true);
+            });
+        }
+
+        $refresh.addEventListener("click", load);
+
+        $writeback.addEventListener("change", function () {
+          var b = bridge();
+          if (!b) return;
+          b
+            .invoke("mcp.setSetting", {
+              key: "writeBackToSource",
+              value: $writeback.checked,
+            })
+            .catch(function () {
+              // best-effort; the checkbox keeps its local value
+            });
+        });
+
+        // Initial load.
+        load();
+      })();
+    </script>
+  </body>
+</html>
